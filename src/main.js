@@ -22,6 +22,8 @@ const elements = {
   connection: document.querySelector("#connection-state"),
   status: document.querySelector("#status"),
   conflicts: document.querySelector("#conflicts"),
+  syncStateLabel: document.querySelector("#sync-state-label"),
+  deviceVisualName: document.querySelector("#device-visual-name"),
 };
 
 let directoryHandle;
@@ -35,11 +37,30 @@ let identityScriptPromise;
 function setStatus(message, kind = "") {
   elements.status.textContent = message;
   elements.status.dataset.kind = kind;
+  if (kind === "success") elements.syncStateLabel.textContent = "Aggiornato";
+  else if (kind === "error") elements.syncStateLabel.textContent = "Serve attenzione";
+  else if (kind === "warning") elements.syncStateLabel.textContent = "Conflitti da risolvere";
+  else if (message.includes("in corso")) elements.syncStateLabel.textContent = "Sincronizzazione…";
+  else if (!elements.clientId.value.trim()) elements.syncStateLabel.textContent = "Da configurare";
+  else if (!account) elements.syncStateLabel.textContent = "Da collegare";
+  else elements.syncStateLabel.textContent = "In attesa";
+}
+
+function showView(view) {
+  for (const section of document.querySelectorAll("[data-page]")) {
+    section.hidden = section.dataset.page !== view;
+  }
+  for (const button of document.querySelectorAll("[data-view]")) {
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
 }
 
 function setBusy(value) {
   busy = value;
-  elements.signIn.disabled = value || !elements.clientId.value.trim();
+  elements.signIn.disabled = value;
   elements.sync.disabled = value || !account;
   elements.signOut.disabled = value || !account;
   elements.chooseFolder.disabled = value;
@@ -426,7 +447,7 @@ function renderConflict(savesFolderId, { local, remote, remoteBlob }) {
 
   const useLocal = document.createElement("button");
   useLocal.type = "button";
-  useLocal.className = "secondary conflict-action";
+  useLocal.className = "button button-light conflict-action";
   useLocal.textContent = "Sostituisci la copia Google Drive";
   useLocal.addEventListener("click", async () => {
     if (!window.confirm(`Sostituire su Google Drive il file "${local.path}" con la versione locale?`)) return;
@@ -443,7 +464,7 @@ function renderConflict(savesFolderId, { local, remote, remoteBlob }) {
 
   const keepRemote = document.createElement("button");
   keepRemote.type = "button";
-  keepRemote.className = "secondary conflict-action";
+  keepRemote.className = "button button-light conflict-action";
   keepRemote.textContent = "Conserva entrambe le versioni";
   keepRemote.addEventListener("click", async () => {
     keepRemote.disabled = true;
@@ -470,10 +491,15 @@ function renderConflict(savesFolderId, { local, remote, remoteBlob }) {
 function updateConnectionUi() {
   const connected = Boolean(account);
   elements.connection.textContent = connected ? "Google Drive" : "Non connesso";
-  elements.signIn.hidden = connected;
+  elements.signIn.textContent = connected ? "Google Drive collegato ✓" :
+    elements.clientId.value.trim() ? "Collega Google Drive ↗" : "Configura Google Drive →";
+  elements.signIn.disabled = busy;
   elements.sync.disabled = !connected || busy;
   elements.signOut.disabled = !connected || busy;
-  elements.signIn.disabled = busy || !elements.clientId.value.trim();
+}
+
+for (const button of document.querySelectorAll("[data-view]")) {
+  button.addEventListener("click", () => showView(button.dataset.view));
 }
 
 elements.clientId.value = localStorage.getItem("client-id") ?? "";
@@ -483,10 +509,16 @@ elements.clientId.addEventListener("input", () => {
   accessTokenExpiresAt = 0;
   account = undefined;
   updateConnectionUi();
+  setStatus(elements.clientId.value.trim()
+    ? "Client ID salvato. Ora puoi collegare Google Drive."
+    : "Aggiungi il Client ID Google per collegare il cloud.");
 });
 elements.deviceName.value = localStorage.getItem("device-name") ??
   (navigator.userAgent.includes("Windows") ? "Windows" : "Android");
-elements.deviceName.addEventListener("input", () => localStorage.setItem("device-name", elements.deviceName.value));
+elements.deviceName.addEventListener("input", () => {
+  localStorage.setItem("device-name", elements.deviceName.value);
+  elements.deviceVisualName.textContent = elements.deviceName.value.trim() || "Questo dispositivo";
+});
 
 elements.chooseFolder.addEventListener("click", async () => {
   try {
@@ -506,6 +538,12 @@ elements.fileInput.addEventListener("change", (event) => {
 });
 
 elements.signIn.addEventListener("click", async () => {
+  if (!elements.clientId.value.trim()) {
+    showView("settings");
+    setStatus("Inserisci l’OAuth Client ID Google per continuare.");
+    elements.clientId.focus();
+    return;
+  }
   setBusy(true);
   try {
     await acquireToken();
@@ -554,11 +592,18 @@ async function initialize() {
   } catch (error) {
     setStatus(`Impossibile leggere le impostazioni locali: ${error.message}`, "error");
   }
+  elements.deviceVisualName.textContent = elements.deviceName.value.trim() || "Questo dispositivo";
+  if (!elements.clientId.value.trim()) {
+    setStatus("Per iniziare, aggiungi il Client ID Google nelle impostazioni.");
+  } else if (!directoryHandle) {
+    setStatus("Collega Google Drive e scegli la cartella dei salvataggi.");
+  } else {
+    setStatus("Collega Google Drive per sincronizzare i salvataggi.");
+  }
   if ("serviceWorker" in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
       .catch((error) => console.error("Service worker:", error));
   }
-  loadGoogleIdentity().catch((error) => setStatus(error.message, "error"));
   updateConnectionUi();
 }
 

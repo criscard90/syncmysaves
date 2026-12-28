@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#172554" />
+    <meta name="theme-color" content="#101812" />
     <meta name="description" content="Sincronizza manualmente i salvataggi RetroArch con Google Drive." />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
@@ -11,56 +11,169 @@
     <title>SyncMySaves</title>
   </head>
   <body>
-    <main class="shell">
-      <header class="hero">
-        <p class="eyebrow">RETROARCH · GOOGLE DRIVE</p>
-        <h1>SyncMySaves</h1>
-        <p>Porta i salvataggi tra Windows e Android, quando lo decidi tu.</p>
-      </header>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="SyncMySaves, Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none"><path d="M25 10a11 11 0 0 0-19 2M7 22a11 11 0 0 0 19-2M6 7v5h5m15 13v-5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>sync<span class="brand-light">my</span>saves</span>
+        </a>
 
-      <section class="card setup" aria-labelledby="setup-title">
-        <h2 id="setup-title">Configurazione</h2>
-        <label for="client-id">OAuth Client ID Google</label>
-        <input id="client-id" type="text" autocomplete="off" placeholder="Client ID OAuth della tua app Google" />
-        <p class="hint">Serve un progetto Google Cloud con Drive API e l’origine autorizzata.</p>
+        <p class="nav-caption">WORKSPACE</p>
+        <nav class="navigation" aria-label="Navigazione principale">
+          <button class="nav-link active" type="button" data-view="home" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            Panoramica
+          </button>
+          <button class="nav-link" type="button" data-view="settings">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            Impostazioni
+          </button>
+        </nav>
 
-        <label for="local-folder">Cartella locale dei salvataggi</label>
-        <div class="row">
-          <button id="choose-folder" class="secondary" type="button">Scegli cartella</button>
-          <span id="folder-label" class="hint">Nessuna cartella selezionata</span>
+        <div class="sidebar-bottom">
+          <div class="sidebar-tip">
+            <span class="tip-icon">✦</span>
+            <p><strong>I tuoi salvataggi, al sicuro.</strong><br />La sincronizzazione parte solo quando vuoi.</p>
+          </div>
+          <span class="version">SYNC MY SAVES <span>·</span> 1.0</span>
         </div>
-        <p class="hint">Percorsi comuni: Windows <code>%APPDATA%\RetroArch\saves</code>; Android <code>/storage/emulated/0/RetroArch/saves</code> o <code>/storage/emulated/0/Android/data/&lt;package&gt;/files/saves</code>. Possono variare in base al pacchetto RetroArch e alle impostazioni.</p>
-        <input id="file-input" class="visually-hidden" type="file" multiple webkitdirectory />
-
-        <label for="device-name">Nome dispositivo</label>
-        <input id="device-name" type="text" maxlength="40" placeholder="Es. PC Windows" />
-        <p class="hint">Usato per nominare una copia quando scegli di conservare un conflitto.</p>
-      </section>
-
-      <section class="card" aria-labelledby="sync-title">
-        <div class="section-heading">
-          <h2 id="sync-title">Sincronizzazione</h2>
-          <span id="connection-state" class="badge">Non connesso</span>
-        </div>
-        <p class="description">
-          I file vengono salvati nella cartella privata dell’app Google Drive, nascosta nella UI di Drive.
-          Non vengono eliminati; i file diversi con lo stesso percorso sono segnalati come conflitti.
-        </p>
-        <div class="actions">
-          <button id="sign-in" type="button">Connetti Google Drive</button>
-          <button id="sync" type="button" disabled>Sincronizza ora</button>
-          <button id="sign-out" class="secondary" type="button" disabled>Disconnetti</button>
-        </div>
-        <p id="status" class="status" role="status" aria-live="polite">Configura il Client ID Google e scegli la cartella dei salvataggi.</p>
-        <ul id="conflicts" class="conflicts" aria-live="polite"></ul>
-      </section>
-
-      <aside class="notice">
-        <strong>Nota privacy:</strong> i salvataggi non sono cifrati dall’app prima dell’invio;
-        Google Drive li conserva secondo le impostazioni del tuo account.
       </aside>
-      <footer>La sincronizzazione parte solo quando premi il pulsante. Chiudi RetroArch prima di sincronizzare.</footer>
-    </main>
+
+      <div class="main-column">
+        <header class="topbar">
+          <div class="mobile-brand">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M25 10a11 11 0 0 0-19 2M7 22a11 11 0 0 0 19-2M6 7v5h5m15 13v-5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <strong>SyncMySaves</strong>
+          </div>
+          <div class="topbar-spacer"></div>
+          <span class="platform-tag"><span class="live-dot"></span> ANDROID <span class="tag-divider">/</span> WINDOWS</span>
+          <div class="account-chip">
+            <span class="account-avatar">G</span>
+            <span id="connection-state">Non connesso</span>
+          </div>
+        </header>
+
+        <main class="content">
+          <section id="home-view" data-page="home">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">IL TUO SPAZIO DI GIOCO</p>
+                <h1>I tuoi salvataggi,<br /><span>sempre con te.</span></h1>
+                <p class="page-subtitle">I tuoi progressi ti aspettano, su ogni dispositivo.</p>
+              </div>
+              <div class="date-chip"><span class="date-spark">✳</span> SYNC ON YOUR TERMS</div>
+            </div>
+
+            <section class="sync-card" aria-labelledby="sync-title">
+              <div class="sync-card-top">
+                <div>
+                  <p class="card-kicker">STATO SINCRONIZZAZIONE</p>
+                  <h2 id="sync-title">Tutto pronto per giocare?</h2>
+                  <p class="sync-explainer">Aggiorna i tuoi salvataggi tra RetroArch e Google Drive.</p>
+                </div>
+                <span class="ready-pill"><span class="ready-dot"></span><span id="sync-state-label">In attesa</span></span>
+              </div>
+
+              <div class="sync-visual" aria-hidden="true">
+                <div class="device-node">
+                  <span class="device-icon">
+                    <svg viewBox="0 0 28 28" fill="none"><rect x="4" y="3" width="20" height="22" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M10 21h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </span>
+                  <span id="device-visual-name">Questo dispositivo</span>
+                </div>
+                <div class="sync-track"><span class="track-line"></span><span class="track-center">↔</span><span class="track-line"></span></div>
+                <div class="device-node cloud-node">
+                  <span class="device-icon">
+                    <svg viewBox="0 0 28 28" fill="none"><path d="M8.2 21h12.1a4.7 4.7 0 0 0 .5-9.4 7 7 0 0 0-13.4-1.2A5.4 5.4 0 0 0 8.2 21Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                  </span>
+                  <span>Google Drive</span>
+                </div>
+              </div>
+
+              <div class="sync-card-bottom">
+                <p id="status" class="status" role="status" aria-live="polite">Configura Google Drive e scegli la cartella dei salvataggi.</p>
+                <div class="primary-actions">
+                  <button id="sign-in" class="button button-outline" type="button">Collega Google Drive <span aria-hidden="true">↗</span></button>
+                  <button id="sync" class="button button-primary" type="button" disabled><span class="button-sync-icon" aria-hidden="true">↻</span> Sincronizza ora</button>
+                </div>
+              </div>
+            </section>
+
+            <div class="section-title">
+              <div><p class="eyebrow">CONFIGURAZIONE RAPIDA</p><h2>La tua cartella RetroArch</h2></div>
+              <span class="step-tag">01 <span>/ 02</span></span>
+            </div>
+
+            <section class="folder-card">
+              <div class="folder-icon" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none"><path d="M3.5 7.5a2 2 0 0 1 2-2h6l2.4 2.7h8.6a2 2 0 0 1 2 2v10.3a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.8 11h20.4" stroke="currentColor" stroke-width="1.8"/></svg>
+              </div>
+              <div class="folder-details">
+                <span class="folder-label">CARTELLA DEI SALVATAGGI</span>
+                <strong id="folder-label">Nessuna cartella selezionata</strong>
+                <span class="folder-hint">Scegli dove RetroArch conserva i tuoi progressi.</span>
+              </div>
+              <button id="choose-folder" class="button button-light" type="button">Scegli cartella <span aria-hidden="true">→</span></button>
+              <input id="file-input" class="visually-hidden" type="file" multiple webkitdirectory />
+            </section>
+
+            <div class="bottom-notes">
+              <span><span class="note-icon">◷</span> Chiudi RetroArch prima di sincronizzare.</span>
+              <span><span class="note-icon">⌑</span> I file non vengono mai cancellati dal cloud.</span>
+            </div>
+
+            <ul id="conflicts" class="conflicts" aria-live="polite"></ul>
+          </section>
+
+          <section id="settings-view" data-page="settings" hidden>
+            <div class="page-heading settings-heading">
+              <div>
+                <p class="eyebrow">PERSONALIZZA LA TUA APP</p>
+                <h1>Impostazioni<span>.</span></h1>
+                <p class="page-subtitle">Una volta configurata, sei pronto a partire.</p>
+              </div>
+            </div>
+
+            <section class="settings-card">
+              <div class="settings-card-heading">
+                <span class="settings-icon google-icon">G</span>
+                <div><h2>Account Google Drive</h2><p>Collega il cloud per tenere i salvataggi sincronizzati.</p></div>
+                <span class="settings-step">01</span>
+              </div>
+              <label for="client-id">OAuth Client ID</label>
+              <input id="client-id" type="text" autocomplete="off" placeholder="Incolla qui il Client ID Google" />
+              <p class="field-help">Ti serve una sola volta: abilita Drive API, crea un client OAuth Web e autorizza <code>https://criscard90.github.io</code>. <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Apri Google Cloud Console ↗</a></p>
+              <div class="settings-actions"><button id="sign-out" class="button button-light" type="button" disabled>Disconnetti sessione</button></div>
+            </section>
+
+            <section class="settings-card">
+              <div class="settings-card-heading">
+                <span class="settings-icon folder-settings-icon">⌑</span>
+                <div><h2>Questo dispositivo</h2><p>Personalizza il nome usato nei conflitti di salvataggio.</p></div>
+                <span class="settings-step">02</span>
+              </div>
+              <label for="device-name">Nome dispositivo</label>
+              <input id="device-name" type="text" maxlength="40" placeholder="Es. PC Windows" />
+              <p class="field-help">Percorsi comuni (possono variare): <code>%APPDATA%\RetroArch\saves</code> su Windows, <code>/storage/emulated/0/RetroArch/saves</code> su Android.</p>
+            </section>
+
+            <section class="privacy-card">
+              <span class="privacy-icon">◇</span>
+              <div><strong>La tua privacy, senza sorprese</strong><p>Usiamo la cartella privata dell’app su Google Drive. I salvataggi non sono cifrati prima dell’invio e non sono visibili nella normale interfaccia Drive.</p></div>
+            </section>
+
+            <button class="back-home" type="button" data-view="home">← Torna alla panoramica</button>
+          </section>
+        </main>
+
+        <nav class="mobile-navigation" aria-label="Navigazione principale">
+          <button class="nav-link active" type="button" data-view="home" aria-current="page"><span class="mobile-nav-icon">⌂</span>Home</button>
+          <button class="nav-link" type="button" data-view="settings"><span class="mobile-nav-icon">⚙</span>Impostazioni</button>
+        </nav>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
