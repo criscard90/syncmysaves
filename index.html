@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#172554" />
-    <meta name="description" content="Sincronizza manualmente i salvataggi RetroArch con OneDrive." />
+    <meta name="description" content="Sincronizza manualmente i salvataggi RetroArch con Google Drive." />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
@@ -13,16 +13,16 @@
   <body>
     <main class="shell">
       <header class="hero">
-        <p class="eyebrow">RETROARCH · ONEDRIVE</p>
+        <p class="eyebrow">RETROARCH · GOOGLE DRIVE</p>
         <h1>SyncMySaves</h1>
         <p>Porta i salvataggi tra Windows e Android, quando lo decidi tu.</p>
       </header>
 
       <section class="card setup" aria-labelledby="setup-title">
         <h2 id="setup-title">Configurazione</h2>
-        <label for="client-id">ID applicazione Microsoft</label>
-        <input id="client-id" type="text" autocomplete="off" placeholder="Client ID della tua app Microsoft" />
-        <p class="hint">Serve una registrazione Microsoft Entra con redirect SPA e permesso Files.ReadWrite.AppFolder.</p>
+        <label for="client-id">OAuth Client ID Google</label>
+        <input id="client-id" type="text" autocomplete="off" placeholder="Client ID OAuth della tua app Google" />
+        <p class="hint">Serve un progetto Google Cloud con Drive API e l’origine autorizzata.</p>
 
         <label for="local-folder">Cartella locale dei salvataggi</label>
         <div class="row">
@@ -43,21 +43,21 @@
           <span id="connection-state" class="badge">Non connesso</span>
         </div>
         <p class="description">
-          I file vengono salvati nella cartella privata dell’app su OneDrive. Non vengono eliminati:
-          i file diversi con lo stesso percorso sono segnalati come conflitti, senza sovrascriverli.
+          I file vengono salvati nella cartella privata dell’app Google Drive, nascosta nella UI di Drive.
+          Non vengono eliminati; i file diversi con lo stesso percorso sono segnalati come conflitti.
         </p>
         <div class="actions">
-          <button id="sign-in" type="button">Connetti OneDrive</button>
+          <button id="sign-in" type="button">Connetti Google Drive</button>
           <button id="sync" type="button" disabled>Sincronizza ora</button>
           <button id="sign-out" class="secondary" type="button" disabled>Disconnetti</button>
         </div>
-        <p id="status" class="status" role="status" aria-live="polite">Configura l’ID Microsoft e scegli la cartella dei salvataggi.</p>
+        <p id="status" class="status" role="status" aria-live="polite">Configura il Client ID Google e scegli la cartella dei salvataggi.</p>
         <ul id="conflicts" class="conflicts" aria-live="polite"></ul>
       </section>
 
       <aside class="notice">
-        <strong>Nota privacy:</strong> come richiesto, i salvataggi non sono cifrati dall’app prima
-        dell’invio; OneDrive li conserva secondo le impostazioni del tuo account.
+        <strong>Nota privacy:</strong> i salvataggi non sono cifrati dall’app prima dell’invio;
+        Google Drive li conserva secondo le impostazioni del tuo account.
       </aside>
       <footer>La sincronizzazione parte solo quando premi il pulsante. Chiudi RetroArch prima di sincronizzare.</footer>
     </main>

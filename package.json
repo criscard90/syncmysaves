@@ -9,9 +9,6 @@
     "preview": "vite preview",
     "test": "node --test"
   },
-  "dependencies": {
-    "@azure/msal-browser": "^4.27.0"
-  },
   "devDependencies": {
     "vite": "^6.4.1"
   }

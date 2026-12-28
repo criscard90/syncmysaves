@@ -1,8 +1,8 @@
 # SyncMySaves
 
-PWA per trasferire manualmente i salvataggi RetroArch tra Windows e Android tramite OneDrive.
-Non richiede MAUI né un SDK Android: si installa dal browser. Serve però un hosting HTTPS
-(per esempio localhost in sviluppo) e una registrazione Microsoft Entra per l'accesso OAuth.
+PWA per trasferire manualmente i salvataggi RetroArch tra Windows e Android tramite Google Drive.
+Non richiede MAUI né un SDK Android: si installa dal browser. Serve un hosting HTTPS e un OAuth
+Client ID Google.
 
 ## Avvio in sviluppo
 
@@ -15,17 +15,22 @@ Vite mostra l'indirizzo locale; usare `http://localhost:5173` sul PC. Per provar
 serve un URL HTTPS, perché i browser limitano l'accesso ai file e l'installazione PWA ai
 contesti sicuri.
 
-## Registrazione Microsoft
+## Configurazione Google Drive
 
-1. In Microsoft Entra crea una registrazione app per account personali Microsoft.
-2. Aggiungi una piattaforma **Single-page application (SPA)** con gli URL esatti
-   `http://localhost:5173/` e `https://criscard90.github.io/syncmysaves/`.
-3. Abilita gli account Microsoft personali e delega il permesso `Files.ReadWrite.AppFolder`.
-4. Copia l'ID applicazione nella configurazione dell'app.
+1. Crea un progetto in Google Cloud Console e abilita la **Google Drive API**.
+2. Configura la schermata di consenso OAuth. Se l'app resta in modalità di test, aggiungi il tuo
+   account Google tra gli utenti di test.
+3. Crea un OAuth Client ID di tipo **Web application**.
+4. Aggiungi come origini JavaScript autorizzate `https://criscard90.github.io` e
+   `http://localhost:5173` (solo origini, senza percorso).
+5. Incolla il Client ID nella configurazione dell'app.
 
-L'app usa MSAL con PKCE e archivia i file sotto `Apps/SyncMySaves/saves` nella cartella
-OneDrive riservata all'app. Non riceve una password né un client secret. I salvataggi non sono
-cifrati lato client.
+L'app usa Google Identity Services e richiede solo lo scope `drive.appdata`. I salvataggi sono
+archiviati in `appDataFolder`, una cartella nascosta accessibile solo a questa app e non visibile
+nell'interfaccia normale di Drive. Non viene richiesto né salvato un client secret. Il token di
+accesso resta solo in memoria durante la sessione; i salvataggi non sono cifrati lato client.
+Poiché la cartella è nascosta, non potrai sfogliare i salvataggi dall'interfaccia Drive; rimuovere
+i dati dell'app dalle impostazioni Google può cancellarli.
 
 ## Uso e limiti
 
@@ -37,8 +42,8 @@ cifrati lato client.
   potrebbero dover essere spostati manualmente nella cartella RetroArch.
 - I file locali mancanti nel cloud vengono caricati; quelli presenti solo nel cloud vengono
   scaricati. Se lo stesso percorso contiene contenuti diversi, l'app chiede una scelta esplicita:
-  sostituire la copia OneDrive con quella locale (protetto dal controllo ETag), oppure scaricare
-  una copia di conflitto senza toccare il file locale. Non sincronizza cancellazioni.
+  sostituire la copia Drive con quella locale, oppure scaricare una copia di conflitto senza
+  toccare il file locale. Non sincronizza cancellazioni.
 - I percorsi si impostano scegliendo la cartella, evitando percorsi Android/Windows presunti che
   cambiano in base al pacchetto RetroArch e alla configurazione dell'utente.
 
@@ -47,5 +52,5 @@ Eseguire `npm test` e `npm run build` per verificare il progetto.
 ## GitHub Pages
 
 Il deploy viene eseguito da GitHub Actions a ogni push su `main`; l'app sarà disponibile su
-`https://criscard90.github.io/syncmysaves/`. In Microsoft Entra va registrato anche questo
-redirect URI SPA. La configurazione OAuth è client-side e non richiede un client secret.
+`https://criscard90.github.io/syncmysaves/`. Per Google OAuth va autorizzata l'origine
+`https://criscard90.github.io` nella registrazione del client web.

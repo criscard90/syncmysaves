@@ -1,7 +1,7 @@
 {
   "name": "SyncMySaves",
   "short_name": "SyncMySaves",
-  "description": "Sincronizzazione manuale dei salvataggi RetroArch con OneDrive",
+  "description": "Sincronizzazione manuale dei salvataggi RetroArch con Google Drive",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
