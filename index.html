@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#172554" />
+    <meta name="description" content="Sincronizza manualmente i salvataggi RetroArch con OneDrive." />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>SyncMySaves</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">RETROARCH · ONEDRIVE</p>
+        <h1>SyncMySaves</h1>
+        <p>Porta i salvataggi tra Windows e Android, quando lo decidi tu.</p>
+      </header>
+
+      <section class="card setup" aria-labelledby="setup-title">
+        <h2 id="setup-title">Configurazione</h2>
+        <label for="client-id">ID applicazione Microsoft</label>
+        <input id="client-id" type="text" autocomplete="off" placeholder="Client ID della tua app Microsoft" />
+        <p class="hint">Serve una registrazione Microsoft Entra con redirect SPA e permesso Files.ReadWrite.AppFolder.</p>
+
+        <label for="local-folder">Cartella locale dei salvataggi</label>
+        <div class="row">
+          <button id="choose-folder" class="secondary" type="button">Scegli cartella</button>
+          <span id="folder-label" class="hint">Nessuna cartella selezionata</span>
+        </div>
+        <p class="hint">Percorsi comuni: Windows <code>%APPDATA%\RetroArch\saves</code>; Android <code>/storage/emulated/0/RetroArch/saves</code> o <code>/storage/emulated/0/Android/data/&lt;package&gt;/files/saves</code>. Possono variare in base al pacchetto RetroArch e alle impostazioni.</p>
+        <input id="file-input" class="visually-hidden" type="file" multiple webkitdirectory />
+
+        <label for="device-name">Nome dispositivo</label>
+        <input id="device-name" type="text" maxlength="40" placeholder="Es. PC Windows" />
+        <p class="hint">Usato per nominare una copia quando scegli di conservare un conflitto.</p>
+      </section>
+
+      <section class="card" aria-labelledby="sync-title">
+        <div class="section-heading">
+          <h2 id="sync-title">Sincronizzazione</h2>
+          <span id="connection-state" class="badge">Non connesso</span>
+        </div>
+        <p class="description">
+          I file vengono salvati nella cartella privata dell’app su OneDrive. Non vengono eliminati:
+          i file diversi con lo stesso percorso sono segnalati come conflitti, senza sovrascriverli.
+        </p>
+        <div class="actions">
+          <button id="sign-in" type="button">Connetti OneDrive</button>
+          <button id="sync" type="button" disabled>Sincronizza ora</button>
+          <button id="sign-out" class="secondary" type="button" disabled>Disconnetti</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite">Configura l’ID Microsoft e scegli la cartella dei salvataggi.</p>
+        <ul id="conflicts" class="conflicts" aria-live="polite"></ul>
+      </section>
+
+      <aside class="notice">
+        <strong>Nota privacy:</strong> come richiesto, i salvataggi non sono cifrati dall’app prima
+        dell’invio; OneDrive li conserva secondo le impostazioni del tuo account.
+      </aside>
+      <footer>La sincronizzazione parte solo quando premi il pulsante. Chiudi RetroArch prima di sincronizzare.</footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
