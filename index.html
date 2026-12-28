@@ -102,22 +102,41 @@
             </section>
 
             <div class="section-title">
-              <div><p class="eyebrow">CONFIGURAZIONE RAPIDA</p><h2>La tua cartella RetroArch</h2></div>
-              <span class="step-tag">01 <span>/ 02</span></span>
+              <div><p class="eyebrow">CONFIGURAZIONE RAPIDA</p><h2>Le cartelle di RetroArch</h2></div>
+              <span class="step-tag">2 TIPI <span>DI SALVATAGGIO</span></span>
             </div>
 
-            <section class="folder-card">
-              <div class="folder-icon" aria-hidden="true">
-                <svg viewBox="0 0 28 28" fill="none"><path d="M3.5 7.5a2 2 0 0 1 2-2h6l2.4 2.7h8.6a2 2 0 0 1 2 2v10.3a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.8 11h20.4" stroke="currentColor" stroke-width="1.8"/></svg>
-              </div>
-              <div class="folder-details">
-                <span class="folder-label">CARTELLA DEI SALVATAGGI</span>
-                <strong id="folder-label">Nessuna cartella selezionata</strong>
-                <span class="folder-hint">Scegli dove RetroArch conserva i tuoi progressi.</span>
-              </div>
-              <button id="choose-folder" class="button button-light" type="button">Scegli cartella <span aria-hidden="true">→</span></button>
-              <input id="file-input" class="visually-hidden" type="file" multiple webkitdirectory />
-            </section>
+            <div class="folder-grid">
+              <section class="folder-card">
+                <div class="folder-summary">
+                  <div class="folder-icon" aria-hidden="true">
+                    <svg viewBox="0 0 28 28" fill="none"><path d="M3.5 7.5a2 2 0 0 1 2-2h6l2.4 2.7h8.6a2 2 0 0 1 2 2v10.3a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.8 11h20.4" stroke="currentColor" stroke-width="1.8"/></svg>
+                  </div>
+                  <div class="folder-details">
+                    <span class="folder-label">SALVATAGGI NORMALI</span>
+                    <strong id="saves-folder-label">Nessuna cartella selezionata</strong>
+                    <span class="folder-hint">Progressi salvati dal gioco (.srm, .sav).</span>
+                  </div>
+                </div>
+                <button id="choose-saves-folder" class="button button-light" type="button">Scegli cartella saves <span aria-hidden="true">→</span></button>
+                <input id="saves-file-input" class="visually-hidden" type="file" multiple webkitdirectory />
+              </section>
+
+              <section class="folder-card states-folder-card">
+                <div class="folder-summary">
+                  <div class="folder-icon state-icon" aria-hidden="true">
+                    <svg viewBox="0 0 28 28" fill="none"><rect x="4" y="4" width="20" height="20" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M11 9.5v9l7-4.5-7-4.5Z" fill="currentColor"/></svg>
+                  </div>
+                  <div class="folder-details">
+                    <span class="folder-label">STATE · SALVATAGGI RAPIDI</span>
+                    <strong id="states-folder-label">Nessuna cartella selezionata</strong>
+                    <span class="folder-hint">Istantanea del gioco (.state); usa lo stesso core.</span>
+                  </div>
+                </div>
+                <button id="choose-states-folder" class="button button-light" type="button">Scegli cartella states <span aria-hidden="true">→</span></button>
+                <input id="states-file-input" class="visually-hidden" type="file" multiple webkitdirectory />
+              </section>
+            </div>
 
             <div class="bottom-notes">
               <span><span class="note-icon">◷</span> Chiudi RetroArch prima di sincronizzare.</span>
@@ -156,7 +175,7 @@
               </div>
               <label for="device-name">Nome dispositivo</label>
               <input id="device-name" type="text" maxlength="40" placeholder="Es. PC Windows" />
-              <p class="field-help">Percorsi comuni (possono variare): <code>%APPDATA%\RetroArch\saves</code> su Windows, <code>/storage/emulated/0/RetroArch/saves</code> su Android.</p>
+              <p class="field-help">Percorsi comuni, da verificare nella configurazione di RetroArch: Windows <code>%APPDATA%\RetroArch\saves</code> e <code>%APPDATA%\RetroArch\states</code>; Android <code>RetroArch/saves</code> e <code>RetroArch/states</code>.</p>
             </section>
 
             <section class="privacy-card">

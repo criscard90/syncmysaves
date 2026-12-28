@@ -1,20 +1,38 @@
-import { classifyFilePair, formatConflictName, normalizeRelativePath, sha256 } from "./sync-core.js";
+import {
+  classifyFilePair,
+  formatConflictName,
+  normalizeRelativePath,
+  sha256,
+  syncCacheKey,
+} from "./sync-core.js";
 
-const APP_FOLDER = "saves";
+const DATASETS = ["saves", "states"];
+const DIRECTORY_KEYS = {
+  saves: "retroarch-saves-folder",
+  states: "retroarch-states-folder",
+};
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
 const DRIVE_UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder";
 const DB_NAME = "syncmysaves";
 const DB_STORE = "settings";
-const DIRECTORY_KEY = "retroarch-folder";
 const HASH_CACHE_KEY = "remote-file-hashes";
 
 const elements = {
   clientId: document.querySelector("#client-id"),
-  chooseFolder: document.querySelector("#choose-folder"),
-  folderLabel: document.querySelector("#folder-label"),
-  fileInput: document.querySelector("#file-input"),
+  chooseFolder: {
+    saves: document.querySelector("#choose-saves-folder"),
+    states: document.querySelector("#choose-states-folder"),
+  },
+  folderLabel: {
+    saves: document.querySelector("#saves-folder-label"),
+    states: document.querySelector("#states-folder-label"),
+  },
+  fileInput: {
+    saves: document.querySelector("#saves-file-input"),
+    states: document.querySelector("#states-file-input"),
+  },
   deviceName: document.querySelector("#device-name"),
   signIn: document.querySelector("#sign-in"),
   sync: document.querySelector("#sync"),
@@ -26,8 +44,8 @@ const elements = {
   deviceVisualName: document.querySelector("#device-visual-name"),
 };
 
-let directoryHandle;
-let selectedFiles = [];
+const directoryHandles = { saves: undefined, states: undefined };
+const selectedFiles = { saves: [], states: [] };
 let account;
 let busy = false;
 let accessToken;
@@ -63,7 +81,7 @@ function setBusy(value) {
   elements.signIn.disabled = value;
   elements.sync.disabled = value || !account;
   elements.signOut.disabled = value || !account;
-  elements.chooseFolder.disabled = value;
+  for (const kind of DATASETS) elements.chooseFolder[kind].disabled = value;
 }
 
 function openDb() {
@@ -237,7 +255,8 @@ async function readLocalDirectory(handle, prefix = "") {
   return files;
 }
 
-async function getLocalFiles() {
+async function getLocalFiles(kind) {
+  const directoryHandle = directoryHandles[kind];
   if (directoryHandle) {
     const permission = await directoryHandle.queryPermission({ mode: "readwrite" });
     if (permission !== "granted" &&
@@ -246,13 +265,13 @@ async function getLocalFiles() {
     }
     return readLocalDirectory(directoryHandle);
   }
-  return selectedFiles.map(({ file, path }) => ({ file, path: normalizeRelativePath(path) }));
+  return selectedFiles[kind].map(({ file, path }) => ({ file, path: normalizeRelativePath(path) }));
 }
 
-async function writeLocalFile(path, blob) {
+async function writeLocalFile(kind, path, blob) {
   const parts = normalizeRelativePath(path).split("/");
   const fileName = parts.pop();
-  let folder = directoryHandle;
+  let folder = directoryHandles[kind];
   for (const part of parts) {
     folder = await folder.getDirectoryHandle(part, { create: true });
   }
@@ -353,27 +372,44 @@ function downloadInBrowser(path, blob) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
 }
 
-async function chooseFolder() {
+async function chooseFolder(kind) {
   if ("showDirectoryPicker" in window) {
-    directoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
-    await storeValue(DIRECTORY_KEY, directoryHandle);
-    selectedFiles = [];
-    elements.folderLabel.textContent = directoryHandle.name;
-    setStatus("Cartella locale selezionata.");
+    directoryHandles[kind] = await window.showDirectoryPicker({ mode: "readwrite" });
+    await storeValue(DIRECTORY_KEYS[kind], directoryHandles[kind]);
+    selectedFiles[kind] = [];
+    elements.folderLabel[kind].textContent = directoryHandles[kind].name;
+    setStatus(`Cartella ${kind === "saves" ? "saves" : "states"} selezionata.`);
   } else {
-    elements.fileInput.click();
+    elements.fileInput[kind].click();
   }
 }
 
 async function syncSaves() {
   if (!account) throw new Error("Connetti prima Google Drive.");
-  if (!directoryHandle && selectedFiles.length === 0) throw new Error("Scegli la cartella o i file locali.");
+  const configuredDatasets = DATASETS.filter((kind) =>
+    directoryHandles[kind] || selectedFiles[kind].length > 0);
+  if (configuredDatasets.length === 0) {
+    throw new Error("Scegli la cartella locale di saves, states o entrambe.");
+  }
 
   elements.conflicts.replaceChildren();
-  const localFiles = await getLocalFiles();
+  const summary = {};
+  for (const kind of configuredDatasets) summary[kind] = await syncDataset(kind);
+  const uploaded = configuredDatasets.reduce((total, kind) => total + summary[kind].uploaded, 0);
+  const downloaded = configuredDatasets.reduce((total, kind) => total + summary[kind].downloaded, 0);
+  const conflicts = configuredDatasets.reduce((total, kind) => total + summary[kind].conflicts, 0);
+  const details = configuredDatasets.map((kind) =>
+    `${kind === "saves" ? "saves normali" : "states"}: ${summary[kind].uploaded} ↑ ${summary[kind].downloaded} ↓`).join(" · ");
+  const suffix = conflicts ? ` ${conflicts} conflitti lasciati intatti.` : "";
+  setStatus(`Completato: ${details}. Totale ${uploaded} caricati, ${downloaded} scaricati.${suffix}`,
+    conflicts ? "warning" : "success");
+}
+
+async function syncDataset(kind) {
+  const localFiles = await getLocalFiles(kind);
   const localByPath = new Map(localFiles.map((item) => [item.path.toLowerCase(), item]));
-  const savesFolder = await getOrCreateFolder("appDataFolder", APP_FOLDER);
-  const remoteFiles = await listRemoteFiles(savesFolder.id);
+  const remoteFolder = await getOrCreateFolder("appDataFolder", kind);
+  const remoteFiles = await listRemoteFiles(remoteFolder.id);
   const remoteByPath = new Map(remoteFiles.map((item) => [item.path.toLowerCase(), item]));
   const cachedHashes = readRemoteHashCache();
   const nextHashes = {};
@@ -382,10 +418,10 @@ async function syncSaves() {
   const conflictPairs = [];
 
   for (const local of localFiles) {
-    const key = local.path.toLowerCase();
-    const remote = remoteByPath.get(key);
+    const key = syncCacheKey(kind, local.path);
+    const remote = remoteByPath.get(local.path.toLowerCase());
     if (!remote) {
-      await uploadFile(savesFolder.id, local);
+      await uploadFile(remoteFolder.id, local);
       uploaded++;
     } else {
       const cached = cachedHashes[key];
@@ -405,25 +441,24 @@ async function syncSaves() {
   }
 
   for (const remote of remoteFiles) {
-    const key = remote.path.toLowerCase();
-    if (localByPath.has(key)) continue;
+    const pathKey = remote.path.toLowerCase();
+    const key = syncCacheKey(kind, remote.path);
+    if (localByPath.has(pathKey)) continue;
     const blob = await downloadFile(remote);
     nextHashes[key] = { version: remote.version, hash: await sha256(blob) };
-    if (directoryHandle) {
-      await writeLocalFile(remote.path, blob);
+    if (directoryHandles[kind]) {
+      await writeLocalFile(kind, remote.path, blob);
     } else {
       downloadInBrowser(remote.path, blob);
     }
     downloaded++;
   }
 
-  localStorage.setItem(HASH_CACHE_KEY, JSON.stringify(nextHashes));
+  localStorage.setItem(HASH_CACHE_KEY, JSON.stringify({ ...cachedHashes, ...nextHashes }));
   for (const pair of conflictPairs) {
-    renderConflict(savesFolder.id, pair);
+    renderConflict(kind, remoteFolder.id, pair);
   }
-  const conflicts = conflictPairs.length;
-  const suffix = conflicts ? ` ${conflicts} conflitti lasciati intatti.` : "";
-  setStatus(`Completato: ${uploaded} caricati, ${downloaded} scaricati.${suffix}`, conflicts ? "warning" : "success");
+  return { uploaded, downloaded, conflicts: conflictPairs.length };
 }
 
 function readRemoteHashCache() {
@@ -439,7 +474,7 @@ function readRemoteHashCache() {
   }
 }
 
-function renderConflict(savesFolderId, { local, remote, remoteBlob }) {
+function renderConflict(kind, remoteFolderId, { local, remote, remoteBlob }) {
   const row = document.createElement("li");
   const message = document.createElement("p");
   message.textContent = `${local.path}: contenuti diversi. Scegli quale versione mantenere.`;
@@ -453,7 +488,7 @@ function renderConflict(savesFolderId, { local, remote, remoteBlob }) {
     if (!window.confirm(`Sostituire su Google Drive il file "${local.path}" con la versione locale?`)) return;
     useLocal.disabled = true;
     try {
-      await uploadFile(savesFolderId, local, remote);
+      await uploadFile(remoteFolderId, local, remote);
       message.textContent = `${local.path}: versione locale salvata su Google Drive.`;
       keepRemote.disabled = true;
     } catch (error) {
@@ -471,8 +506,8 @@ function renderConflict(savesFolderId, { local, remote, remoteBlob }) {
     try {
       const conflictPath = formatConflictName(local.path, elements.deviceName.value);
       const cloudCopy = remoteBlob ?? await downloadFile(remote);
-      if (directoryHandle) {
-        await writeLocalFile(conflictPath, cloudCopy);
+      if (directoryHandles[kind]) {
+        await writeLocalFile(kind, conflictPath, cloudCopy);
       } else {
         downloadInBrowser(conflictPath, cloudCopy);
       }
@@ -502,6 +537,31 @@ for (const button of document.querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => showView(button.dataset.view));
 }
 
+for (const kind of DATASETS) {
+  elements.chooseFolder[kind].addEventListener("click", async () => {
+    try {
+      await chooseFolder(kind);
+    } catch (error) {
+      if (error.name !== "AbortError") setStatus(error.message, "error");
+    }
+  });
+
+  elements.fileInput[kind].addEventListener("change", (event) => {
+    selectedFiles[kind] = [...event.target.files].map((file) => {
+      const path = file.webkitRelativePath || file.name;
+      return {
+        file,
+        path: file.webkitRelativePath ? path.split("/").slice(1).join("/") : path,
+      };
+    });
+    const count = selectedFiles[kind].length;
+    elements.folderLabel[kind].textContent = count
+      ? `${count} file${count === 1 ? "" : " selezionati"}`
+      : "Nessun file trovato";
+    setStatus(`${count} file ${kind} selezionati. Premi Sincronizza ora.`);
+  });
+}
+
 elements.clientId.value = localStorage.getItem("client-id") ?? "";
 elements.clientId.addEventListener("input", () => {
   localStorage.setItem("client-id", elements.clientId.value.trim());
@@ -518,23 +578,6 @@ elements.deviceName.value = localStorage.getItem("device-name") ??
 elements.deviceName.addEventListener("input", () => {
   localStorage.setItem("device-name", elements.deviceName.value);
   elements.deviceVisualName.textContent = elements.deviceName.value.trim() || "Questo dispositivo";
-});
-
-elements.chooseFolder.addEventListener("click", async () => {
-  try {
-    await chooseFolder();
-  } catch (error) {
-    if (error.name !== "AbortError") setStatus(error.message, "error");
-  }
-});
-
-elements.fileInput.addEventListener("change", (event) => {
-  selectedFiles = [...event.target.files].map((file) => ({
-    file,
-    path: file.webkitRelativePath || file.name,
-  }));
-  elements.folderLabel.textContent = `${selectedFiles.length} file selezionati`;
-  setStatus("File locali selezionati. Premi Sincronizza ora.");
 });
 
 elements.signIn.addEventListener("click", async () => {
@@ -586,19 +629,34 @@ elements.signOut.addEventListener("click", async () => {
 });
 
 async function initialize() {
-  try {
-    directoryHandle = await readValue(DIRECTORY_KEY);
-    if (directoryHandle) elements.folderLabel.textContent = directoryHandle.name;
-  } catch (error) {
-    setStatus(`Impossibile leggere le impostazioni locali: ${error.message}`, "error");
+  for (const kind of DATASETS) {
+    try {
+      directoryHandles[kind] = await readValue(DIRECTORY_KEYS[kind]);
+      if (directoryHandles[kind]) {
+        elements.folderLabel[kind].textContent = directoryHandles[kind].name;
+      }
+    } catch (error) {
+      setStatus(`Impossibile leggere la cartella ${kind}: ${error.message}`, "error");
+    }
+  }
+  if (!directoryHandles.saves) {
+    try {
+      directoryHandles.saves = await readValue("retroarch-folder");
+      if (directoryHandles.saves) {
+        await storeValue(DIRECTORY_KEYS.saves, directoryHandles.saves);
+        elements.folderLabel.saves.textContent = directoryHandles.saves.name;
+      }
+    } catch (error) {
+      setStatus(`Impossibile recuperare la cartella saves già configurata: ${error.message}`, "error");
+    }
   }
   elements.deviceVisualName.textContent = elements.deviceName.value.trim() || "Questo dispositivo";
   if (!elements.clientId.value.trim()) {
     setStatus("Per iniziare, aggiungi il Client ID Google nelle impostazioni.");
-  } else if (!directoryHandle) {
-    setStatus("Collega Google Drive e scegli la cartella dei salvataggi.");
+  } else if (!directoryHandles.saves && !directoryHandles.states) {
+    setStatus("Collega Google Drive e scegli la cartella saves, states o entrambe.");
   } else {
-    setStatus("Collega Google Drive per sincronizzare i salvataggi.");
+    setStatus("Collega Google Drive per sincronizzare le cartelle configurate.");
   }
   if ("serviceWorker" in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)

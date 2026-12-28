@@ -6,6 +6,10 @@ export function normalizeRelativePath(path) {
   return parts.join("/");
 }
 
+export function syncCacheKey(dataset, path) {
+  return `${dataset}:${normalizeRelativePath(path).toLowerCase()}`;
+}
+
 export async function sha256(file) {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");

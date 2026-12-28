@@ -34,7 +34,17 @@ i dati dell'app dalle impostazioni Google può cancellarli.
 
 ## Uso e limiti
 
-- Chiudi RetroArch, scegli la cartella `saves` locale e premi **Sincronizza ora**.
+- Chiudi RetroArch e scegli separatamente la cartella `saves` e `states`; premi **Sincronizza ora**
+  per sincronizzare entrambe quelle configurate.
+- I salvataggi standard e gli stati rapidi sono conservati in cartelle cloud separate, `saves` e
+  `states`, entrambe dentro l'area privata dell'app. Ogni categoria può essere configurata da sola.
+- Su Windows i percorsi comuni sono `%APPDATA%\RetroArch\saves` e
+  `%APPDATA%\RetroArch\states`; su Android spesso si chiamano `RetroArch/saves` e
+  `RetroArch/states`, ma pacchetto, permessi e configurazione possono cambiare il percorso.
+  Scegli le cartelle effettive indicate dalla tua installazione di RetroArch.
+- Gli stati rapidi catturano la memoria del gioco e possono dipendere dal core e dalla versione:
+  sincronizzare il file non garantisce che uno stato si apra con un core diverso. I salvataggi
+  standard del gioco sono in genere più portabili.
 - Su Windows, i browser Chromium possono concedere accesso alla cartella e ricevere i file
   mancanti. L'autorizzazione alla cartella resta nel browser.
 - Su Android la scelta di cartelle dipende dal browser e dalle restrizioni di Android. Se non è
@@ -44,8 +54,8 @@ i dati dell'app dalle impostazioni Google può cancellarli.
   scaricati. Se lo stesso percorso contiene contenuti diversi, l'app chiede una scelta esplicita:
   sostituire la copia Drive con quella locale, oppure scaricare una copia di conflitto senza
   toccare il file locale. Non sincronizza cancellazioni.
-- I percorsi si impostano scegliendo la cartella, evitando percorsi Android/Windows presunti che
-  cambiano in base al pacchetto RetroArch e alla configurazione dell'utente.
+- I percorsi si impostano scegliendo ciascuna cartella, evitando di assumere percorsi Android o
+  Windows identici per tutti.
 
 Eseguire `npm test` e `npm run build` per verificare il progetto.
 

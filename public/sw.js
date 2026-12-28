@@ -1,4 +1,4 @@
-const CACHE = "syncmysaves-v2";
+const CACHE = "syncmysaves-v3";
 const BASE = new URL(".", self.location.href).pathname;
 const APP_SHELL = [BASE, `${BASE}manifest.webmanifest`, `${BASE}icon.svg`];
 
